@@ -12,7 +12,7 @@
 .keys{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.keys button{border:1.5px solid var(--sub);background:#fff;border-radius:4px;font-size:30px;height:64px;touch-action:manipulation}
 .opts{display:grid;gap:10px}.opts.three{grid-template-columns:repeat(3,1fr)}.opts.three .bg{font-size:48px;text-align:center}.opts.two{grid-template-columns:1fr 1fr}.opts .bg{font-size:28px;padding:14px 16px;text-align:left}
 #txt{font-size:38px;height:92px;text-align:center;width:100%}
-.yun{display:flex;gap:26px;justify-content:center}.yun button{border:0;background:none;padding:0;cursor:pointer}.yun svg{width:120px;height:250px}.roll svg{animation:r .18s linear infinite alternate}@keyframes r{to{transform:translateY(-16px) rotate(7deg)}}
+.yun{display:block;width:600px;height:380px;margin:-14px auto}
 .mybook{border-top:1px solid var(--line);padding-top:12px;font-size:20px;color:var(--sub);display:flex;gap:12px;align-items:center;min-height:52px}.mybook>span{white-space:nowrap}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pk{border:2px solid var(--ink);background:#fff;border-radius:5px;font-size:27px;padding:16px 12px;display:flex;gap:12px;align-items:center;cursor:pointer;text-align:left;line-height:1.25}.pk small{display:block;font-size:19px;color:var(--sub)}
 .how{font-size:27px;line-height:1.6;margin:0;padding-left:34px}
@@ -24,21 +24,22 @@
 </style></head><body>
 <div class="screen"><div id="stage"></div></div><div id="say" role="status" hidden></div>
 <script src="lib/firebase-app-compat.js"></script><script src="lib/firebase-auth-compat.js"></script><script src="lib/firebase-database-compat.js"></script><script src="config.js"></script><script src="js/net.js"></script>
-<script src="js/board.js"></script><script src="js/common.js"></script><script src="js/guest.js"></script>
+<script src="js/board.js"></script><script src="js/common.js"></script><script src="js/sound.js"></script><script src="js/yunmok.js"></script><script src="js/guest.js"></script>
 <script>
+Sound.load(...Object.keys(SND).map(k => 'y_' + k));
 let v = null, off = 0, res = null, val, slot = 'n', askKey = '', busy = false, ended = false, rollEnd = 0, clocked = '';
 // 소식 사이에도 시계가 부드럽게 가도록 받은 때부터 흐른 시간을 더한다
 const run = () => v?.phase === 'run', el = () => v.el + (run() ? performance.now() - off : 0), me = () => v.teams[v.me.team], left = () => v[v.stage] - Math.max(0, el()), rest = () => v.stage === 'solve' && v.me?.until > el();
 const blocked = () => !run() || el() < 0 || rest() || askKey === 'rest'; // 새 문제가 그려지기 전에 누른 것은 받지 않는다
 function take(j) {
   if (j.error) { say(j.error); return; } if (v?.gid !== j.gid) { res = null; rollEnd = 0; askKey = ''; ended = false; } v = j; off = performance.now(); if (j.msg) say(j.msg); if (v.phase !== 'run' && v.phase !== 'pause') res = null;
-  const r = j.verdict; if (r) { if (r.dice) { rollEnd = performance.now() + 900; SND.roll(); setTimeout(() => v && draw(), 920); } else if (!r.ok) { res = r; SND.no(); } else if (r.seal !== undefined) { SND.stamp(); say(`${N[r.seal].name} 도장을 찍었어요! 한양까지 가져가면 두 배예요.`); } else { res = null; if (r.chance) { SND.stamp(); say(`우리 모둠 기회가 ${r.chance}번이 됐어요!`); } else SND.move(); } }
+  const r = j.verdict; if (r) { if (r.dice) { rollEnd = performance.now() + Yunmok.MS + 150; SND.roll(); setTimeout(() => v && draw(), Yunmok.MS + 170); } else if (!r.ok) { res = r; SND.no(); } else if (r.seal !== undefined) { SND.stamp(); say(`${N[r.seal].name} 도장을 찍었어요! 한양까지 가져가면 두 배예요.`); } else { res = null; if (r.chance) { SND.chance(); say(`우리 모둠 기회가 ${r.chance}번이 됐어요!`); } else SND.move(); } }
   if (j.moved) { if (j.moved.home) { SND.home(); say(`한양에 돌아왔어요! 도장 ${j.moved.home}개가 두 배가 되어 ${j.moved.points}점을 더 얻었어요.`); } else SND.move(); }
   draw(); return j;
 }
 async function send(act, x) { if (busy) return; busy = true; const j = await Guest.send(act, x); busy = false; return take(j); }
 const put = (q, h) => { const e = $(q); if (e.h !== h) { e.h = h; e.innerHTML = h; return true; } };
-const bg = (d, t, s, red) => `<button class="bg ${red ? 'red' : ''}" ${d}>${t}${s ? `<small>${s}</small>` : ''}</button>`, sticks = (n, max) => `<div class="sticks">${Array.from({ length: max }, (_, i) => yunmok(0).replace('<svg', `<svg class="${i < n ? '' : 'no'}"`)).join('')}</div>`;
+const bg = (d, t, s, red) => `<button class="bg ${red ? 'red' : ''}" ${d}>${t}${s ? `<small>${s}</small>` : ''}</button>`, sticks = (n, max) => `<div class="sticks">${Array.from({ length: max }, (_, i) => yunmok().replace('<svg', `<svg class="${i < n ? '' : 'no'}"`)).join('')}</div>`;
 const frame = (k, h) => { const S = $('#stage'); if (S.dataset.k !== k) { S.dataset.k = k; S.innerHTML = h; askKey = ''; } };
 function draw() {
   const p = v.phase, S = $('#stage');
@@ -70,13 +71,13 @@ function tour() {
   const sub = `<p>${c ? `도장 ${c}개를 들고 있어요. ` : ''}${m.pos ? `한양까지 ${far}칸이에요.` : ''}</p>`;
   if (m.done) b = `<h2>기회를 다 썼어요!</h2><p style="font-size:29px">도장 ${Object.keys(m.got).length}개로 ${m.score}점이에요.</p><p>다른 모둠이 끝날 때까지 기다려요.</p>`;
   else if (x.lead !== 1) b = x.lead ? `<h2>친구 기기로 유람해요</h2><p>친구 자리로 모여서 함께 정해요.</p><button class="btn" data-act="lead" style="font-size:22px;margin:0 auto">이 기기로 바꾸기</button>` : `<h2>함께 볼 기기를 정해요</h2>${bg('data-act="lead"', '이 기기로 유람하기', '한 대에서만 눌러요', 1)}`;
-  else if (performance.now() < rollEnd) b = `<h2>윤목을 굴려요</h2><div class="yun roll">${yunmok(0)}</div>`;
+  else if (performance.now() < rollEnd) b = `<h2>윤목을 굴려요</h2>${Yunmok.html(x.k)}<p style="visibility:hidden">빨간<br>동그라미</p>`; // 멈춘 뒤에도 자리가 그대로이게 아래 글의 높이를 비워 둔다
   else if (a) return ask(a, `${n.name} 도장 문제 · 어려워요, 함께 상의해요`);
   else if (x.step === 'miss') b = `<h2>아쉬워요!</h2><p>한 번 더 도전할까요? 다른 문제가 나와요.</p>${bg('data-act="seal"', '기회 1번을 쓰고 다시 도전하기', `${n.name} · 남은 기회 ${m.chance}번`, 1)}${bg('data-act="pass"', '그냥 지나가기')}`;
   else if (x.step === 'seal') b = `<h2>${n.name}에 왔어요!</h2>${bg('data-act="seal"', '도장 문제 풀기', `맞히면 ${n.pt}점, 한양까지 가져가면 ${n.pt * 2}점`, 1)}${bg('data-act="pass"', '그냥 지나가기')}${sub}`;
-  else if (x.step === 'move') b = `<h2>${x.k}칸! 어디로 갈까요?</h2><div class="yun">${yunmok(x.k)}</div><p>빨간 동그라미 가운데 한 곳을 눌러요.<br>가는 길에 명승지나 한양이 있으면 멈출 수 있어요.</p>`;
+  else if (x.step === 'move') b = `<h2>${x.k}칸! 어디로 갈까요?</h2>${Yunmok.html(x.k)}<p>빨간 동그라미 가운데 한 곳을 눌러요.<br>가는 길에 명승지나 한양이 있으면 멈출 수 있어요.</p>`;
   else b = `<h2>${m.size > 1 ? `이번에는 ${x.who}번이 굴려요` : n.name || '길 위에 있어요'}</h2>${bg('data-act="roll"', '윤목 굴리기', '기회를 1번 써요', 1)}${sub}${c && late ? '<p class="warn">이제 한양으로 갈까요? 돌아오면 점수가 두 배예요.</p>' : ''}`;
-  askKey = ''; put('#body', b);
+  askKey = ''; if (put('#body', b)) { const cv = $('#body canvas'); if (cv) Yunmok.play(cv, performance.now() < rollEnd ? performance.now() : -1e9); }
 }
 function ask(a, title) { const key = v.stage + a.n + a.q; if (key === askKey) return; askKey = key; val = { a: '', w: '', n: '', d: '' }; slot = a.mode === 'num' ? 'a' : 'n'; $('#body').h = ''; put('#body', quiz(a, title)); out(); fitText($('.q'), 44, 20); if (a.mode === 'text') $('#txt').focus(); }
 function quiz(a, title) {

@@ -16,14 +16,15 @@
 </style></head><body>
 <div class="screen"><div id="stage"></div></div><div id="say" role="status" hidden></div>
 <script src="lib/firebase-app-compat.js"></script><script src="lib/firebase-auth-compat.js"></script><script src="lib/firebase-database-compat.js"></script><script src="config.js"></script><script src="js/net.js"></script>
-<script src="lib/qrcode.js"></script><script src="js/quiz.js"></script><script src="js/board.js"></script><script src="js/engine.js"></script><script src="js/common.js"></script><script src="js/host.js"></script>
+<script src="lib/qrcode.js"></script><script src="js/quiz.js"></script><script src="js/board.js"></script><script src="js/engine.js"></script><script src="js/common.js"></script><script src="js/sound.js"></script><script src="js/yunmok.js"></script><script src="js/host.js"></script>
 <script>
+Sound.load(...Object.keys(SND).map(k => 'y_' + k), 'bgm_yuram');
 let v = null, off = 0, ended = false, count = 0, newsNo = null, newsT, again = false, warned = false, gid = '';
 const el = () => v.el + (v.phase === 'run' ? performance.now() - off : 0), btn = (a, t, m = '') => `<button class="btn ${m}" data-act="${a}">${t}</button>`;
 function take(j) { v = j; off = performance.now(); if (v.gid !== gid) { gid = v.gid; ended = again = warned = false; count = 0; newsNo = v.newsNo ?? 0; } draw(); if ((v.newsNo || 0) > newsNo) { newsNo = v.newsNo; tell(v.news); SND[/두 배/.test(v.news) ? 'home' : 'stamp'](); } }
 function tell(s, ms = 3500) { const e = $('#news'); if (!e) return; e.textContent = s; e.hidden = false; clearTimeout(newsT); newsT = setTimeout(() => e.hidden = true, ms); }
 const put = (q, h) => { const e = $(q); if (e.h !== h) { e.h = h; e.innerHTML = h; } };
-const dur = () => v[v.stage], sticks = n => `<div class="sticks">${Array.from({ length: v.max }, (_, i) => yunmok(0).replace('<svg', `<svg class="${i < n ? '' : 'no'}"`)).join('')}</div>`;
+const dur = () => v[v.stage], sticks = n => `<div class="sticks">${Array.from({ length: v.max }, (_, i) => yunmok().replace('<svg', `<svg class="${i < n ? '' : 'no'}"`)).join('')}</div>`;
 const rows = (f, solve) => `<div style="flex:1;display:flex;flex-direction:column;min-height:0" class="${v.teams.length > 6 ? 'many' : ''}">${v.teams.map((t, i) => ({ t, i })).sort((a, b) => solve ? 0 : b.t.score - a.t.score || a.i - b.i).map(({ t, i }) => `<div class="team ${t.on || v.phase === 'over' ? '' : 'off'}">${mark(i, 44)}<div class="nm">${esc(t.name)}<small>${f(t, i)}</small></div>${solve ? sticks(t.chance) : `<div class="book">${book(t.got)}</div>`}<div class="pt">${solve ? t.chance + '<small>번</small>' : t.score + '<small>점</small>'}</div></div>`).join('')}</div>`;
 const FOOT = `<div class="foot"><span class="st">도장</span> 찍은 도장은 동그라미 안의 수만큼 점수예요.<br><span class="st in">도장</span> 한양으로 가지고 돌아오면 점수가 두 배예요.</div>`;
 function draw() {
@@ -31,7 +32,7 @@ function draw() {
   if (p === 'none') { S.innerHTML = `<div class="none"><h1>팔도 유람</h1><div>${esc(v.msg || '선생님 화면에서 게임을 준비해 주세요.')}</div><a class="btn" href="teacher.html${Net.mode === 'demo' ? '?demo=1' : ''}" target="yuram-teacher">선생님 화면 열기</a></div>`; return; }
   if (!$('#side')) S.innerHTML = '<div id="title">팔도 유람</div><div id="mp"></div><div id="side"></div><div id="news" role="status" hidden></div><div id="tool"></div><div id="over"></div>';
   drawMap($('#mp'), v); const run = p === 'run' || p === 'pause';
-  put('#tool', (run ? btn(p === 'pause' ? 'go' : 'pause', p === 'pause' ? '다시 시작' : '잠깐 멈춤', p === 'pause' ? 'main' : '') + btn('end', v.stage === 'solve' ? '풀기 끝내기' : '끝내기') : '') + btn('sound', `소리 ${soundOn ? '끄기' : '켜기'}`) + btn('full', '크게 보기') + (run || p === 'gather' ? `<span title="나갔던 모둠이 다시 들어올 때 쓰는 번호">방 ${v.code}</span>` : ''));
+  put('#tool', (run ? btn(p === 'pause' ? 'go' : 'pause', p === 'pause' ? '다시 시작' : '잠깐 멈춤', p === 'pause' ? 'main' : '') + btn('end', v.stage === 'solve' ? '풀기 끝내기' : '끝내기') : '') + btn('sound', `효과음 ${soundOn ? '끄기' : '켜기'}`) + btn('music', Sound.label()) + btn('full', '크게 보기') + (run || p === 'gather' ? `<span title="나갔던 모둠이 다시 들어올 때 쓰는 번호">방 ${v.code}</span>` : ''));
   if (p === 'lobby') { const n = v.teams.reduce((s, t) => s + t.on, 0), all = v.teams.reduce((s, t) => s + t.size, 0); put('#side', `<div class="join"><div class="qr">${qrSvg(Host.url())}</div><div><small>방 번호</small><b>${v.code}</b><small>${esc(Host.site())}</small></div></div><div class="rule"><h2>도장을 모아 한양으로 돌아오세요!</h2><p>1. ${v.solve / 60000}분 동안 저마다 문제를 풀어요. 모둠이 ${v.per}문제를 맞힐 때마다 윤목을 굴릴 기회가 늘어요.<br>2. 모둠이 모여 기회를 써서 유람해요. 명승지에서 도장 문제를 맞히면 도장을 찍고, 한양에 돌아오면 두 배예요.</p><div class="yunis"><p><b>윤목</b>은 오늘날의 주사위 같은 것이에요. (1~5)</p></div></div><div class="came">${v.teams.map((t, i) => `<div class="${t.on ? '' : 'off'}">${mark(i, 34)}${esc(t.name)}<small>${t.on}/${t.size}명</small></div>`).join('')}</div>${btn('start', n === all ? '문제 풀기 시작' : `문제 풀기 시작 (${n}/${all}명)`, 'main')}`); }
   else if (p === 'gather') put('#side', `<div class="clock"><b style="font-size:44px;line-height:1.2">모둠이 기기 한 대에 모여요</b></div>${rows(() => '윤목 기회', true)}${btn('start', '유람 시작', 'main go')}`);
   else if (p === 'over') {
@@ -46,7 +47,7 @@ function tick() {
   if (!warned && !solve && v.phase === 'run' && e > 0 && D - e <= 120000) { warned = true; tell('2분 남았어요. 도장을 들고 있으면 한양으로 돌아오세요!', 7000); }
   if (D - e < 5200 && D - e > 0 && v.phase === 'run') { const c = Math.ceil((D - e) / 1000); if (tick.c !== c) { tick.c = c; SND.tick(); } }
 }
-setInterval(() => v && tick(), 200);
-document.addEventListener('click', e => { const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return; if (a === 'full') full(); else if (a === 'again') { again = !again; draw(); } else if (a === 'sound') { soundOn = !soundOn; try { localStorage.setItem('yuram-sound', soundOn ? 'on' : 'off'); } catch (x) { } draw(); if (soundOn) SND.move(); } else if (a === 'end') { if (confirm(v.stage === 'solve' ? '문제 풀기를 끝내고 모둠을 모을까요?' : '지금 게임을 끝낼까요?')) Host.ctl('end'); } else Host.ctl(a); });
+setInterval(() => { if (!v) return; tick(); Sound.music(v.phase === 'run' && el() > 0 ? 'yuram' : null, v.stage === 'solve' ? .5 : 1); }, 200); // 문제를 푸는 동안에는 작게
+document.addEventListener('click', e => { const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return; if (a === 'full') full(); else if (a === 'again') { again = !again; draw(); } else if (a === 'sound') { soundOn = !soundOn; try { localStorage.setItem('yuram-sound', soundOn ? 'on' : 'off'); } catch (x) { } draw(); if (soundOn) SND.move(); } else if (a === 'music') { Sound.turn(); draw(); } else if (a === 'end') { if (confirm(v.stage === 'solve' ? '문제 풀기를 끝내고 모둠을 모을까요?' : '지금 게임을 끝낼까요?')) Host.ctl('end'); } else Host.ctl(a); });
 addEventListener('resize', fitStage); fitStage(); Host.start(take);
 </script></body></html>
