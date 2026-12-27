@@ -37,7 +37,7 @@ let v = null, off = 0, res = null, val, slot = 'n', askKey = '', busy = false, e
 const run = () => v?.phase === 'run', el = () => v.el + (run() ? performance.now() - off : 0), me = () => v.teams[v.me.team], left = () => v[v.stage] - Math.max(0, el()), rest = () => v.stage === 'solve' && v.me?.until > el();
 const blocked = () => !run() || el() < 0 || rest() || askKey === 'rest'; // 새 문제가 그려지기 전에 누른 것은 받지 않는다
 function take(j) {
-  if (j.error) { say(j.error); return; } const was = v?.me && v.gid === j.gid ? v.teams[v.me.team] : null; if (v?.gid !== j.gid) { res = null; rollEnd = going = 0; askKey = ''; ended = false; } v = j; off = performance.now(); if (j.msg) say(j.msg); if (v.phase !== 'run' && v.phase !== 'pause') res = null;
+  if (j.error) { say(j.error); return; } const was = v?.me && v.gid === j.gid ? v.teams[v.me.team] : null; if (v?.gid !== j.gid) { res = null; rollEnd = going = 0; askKey = ''; ended = false; } v = j; if (j.vol !== undefined) Sound.vol = j.vol; off = performance.now(); if (j.msg) say(j.msg); if (v.phase !== 'run' && v.phase !== 'pause') res = null;
   const r = j.verdict; if (r) { if (r.dice) { going = 0; rollEnd = performance.now() + Yunmok.MS + 150; SND.roll(); setTimeout(() => v && draw(), Yunmok.MS + 170); } else if (!r.ok) { res = r; SND.no(); } else if (r.seal !== undefined) stampShow(r.seal); else { res = null; if (r.chance) { SND.chance(); say(`우리 모둠 기회가 ${r.chance}번이 됐어요!`); } else SND.move(); } }
   if (j.moved && was) { // 말이 다 갈 때까지 다음 화면을 보여 주지 않는다
     const n = still.matches ? 0 : hops(was.pos, me()).length, got = was.got; going = n; before = was; rollEnd = performance.now() + n * HOP + 330;
