@@ -28,6 +28,10 @@ function drawMap(box, v, { me = -1, can = [] } = {}) {
   put('.cn', can.map(i => `<g class="to" data-to="${i}" role="button" tabindex="0" aria-label="${N[i].name || '길'}로 가기" transform="translate(${N[i].x} ${N[i].y})"><circle class="ring" r="${N[i].name ? 27 : 17}" fill="#b8322a22" stroke="#b8322a" stroke-width="5"/><circle r="26" fill="transparent"/></g>`).join(''));
 }
 const yunmok = (n, c = '#c79a5b') => `<svg viewBox="0 0 120 250" aria-label="윤목 ${n}"><path d="M60 6 96 24V226L60 244 24 226V24z" fill="${c}" stroke="#2b2622" stroke-width="3"/><path d="M60 40V210M24 24 60 40 96 24" fill="none" stroke="#2b2622" stroke-width="2" opacity=".45"/>${n ? `<g fill="#2b2622">${Array.from({ length: n }, (_, i) => `<circle cx="60" cy="${125 + (i - (n - 1) / 2) * 32}" r="11" stroke="#f6e3bd" stroke-width="3"/>`).join('')}</g>` : ''}</svg>`;
+// '윤목이란?' 도움말. 내용은 한국민족문화대백과사전의 승경도놀이와 문화체육관광부의 남승도 설명을 따랐다
+function yunmokHelp() {
+  let d = $('#yunhelp'); if (!d) { d = document.createElement('dialog'); d.id = 'yunhelp'; d.setAttribute('aria-labelledby', 'yunh'); d.innerHTML = `<div>${yunmok(3)}</div><div><h2 id="yunh">윤목이란?</h2><p><b>오늘날의 주사위 같은 것이에요.</b> 굴려서 나온 수만큼 말을 움직여요.</p><p>한 뼘쯤 되는 나무 막대에 모서리가 다섯 개 있고, 모서리마다 1부터 5까지 눈금이 새겨져 있어요. 전국의 명승지를 다니는 옛 놀이 '남승도'에 썼어요.</p><form method="dialog"><button class="btn main" autofocus>알겠어요</button></form></div>`; d.onclick = e => { if (e.target === d) d.close(); }; document.body.append(d); } d.showModal();
+}
 
 let ac, soundOn = true; try { soundOn = localStorage.getItem('yuram-sound') !== 'off'; } catch (e) { }
 function tone(list) { if (!soundOn) return; try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); list.forEach(([f, at, len = .16, v = .16]) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .02); }); } catch (e) { } }
