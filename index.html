@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>팔도 유람</title><meta name="description" content="문제를 맞히며 팔도의 명승지를 다니고 도장을 모아 한양으로 돌아오는 모둠 놀이">
+<link rel="stylesheet" href="css/common.css">
+<style>
+body{min-height:100%;background:var(--sea);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:24px;text-align:center}
+h1{font-size:clamp(44px,8vw,84px);color:var(--paper);font-weight:400;line-height:1.15}form{padding:30px 40px;display:flex;flex-direction:column;gap:16px;width:min(480px,100%)}label{font-size:24px}
+#c{font:64px/1.2 Song,var(--body);text-align:center;letter-spacing:10px;width:100%}form .btn{font-size:32px;padding:12px}.card{background:var(--paper);border-radius:6px}footer{color:var(--paper);font-size:15px}
+</style></head><body>
+<h1>팔도 유람</h1>
+<form class="card" id="f"><label for="c">TV에 나온 방 번호를 쓰세요</label><input id="c" inputmode="numeric" maxlength="5" autocomplete="off" autofocus><button class="btn main">들어가기</button></form>
+<a class="btn" id="t" href="teacher.html">선생님 화면</a>
+<footer id="n"></footer>
+<script src="config.js"></script>
+<script>
+const demo = new URLSearchParams(location.search).has('demo') || !FIREBASE_CONFIG.apiKey, q = demo ? '&demo=1' : '', c = document.querySelector('#c');
+if (demo) { document.querySelector('#t').href += '?demo=1'; document.querySelector('#n').textContent = '연습 모드예요. 이 브라우저의 탭끼리만 이어져요.'; }
+c.oninput = () => c.value = c.value.replace(/\D/g, ''); document.querySelector('#f').onsubmit = e => { e.preventDefault(); if (c.value.length === 5) location.href = 'play.html?room=' + c.value + q; else c.focus(); };
+</script></body></html>
