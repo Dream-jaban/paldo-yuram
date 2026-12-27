@@ -21,11 +21,20 @@
 Sound.load(...Object.keys(SND).map(k => 'y_' + k), 'bgm_yuram');
 let v = null, off = 0, ended = false, count = 0, newsNo = null, newsT, again = false, warned = false, gid = '';
 const el = () => v.el + (v.phase === 'run' ? performance.now() - off : 0), btn = (a, t, m = '') => `<button class="btn ${m}" data-act="${a}">${t}</button>`;
-function take(j) { v = j; off = performance.now(); if (v.gid !== gid) { gid = v.gid; ended = again = warned = false; count = 0; newsNo = v.newsNo ?? 0; } draw(); if ((v.newsNo || 0) > newsNo) { newsNo = v.newsNo; tell(v.news); SND[/두 배/.test(v.news) ? 'home' : 'stamp'](); } }
+function take(j) { const was = v?.teams; v = structuredClone(j); /* 진행하는 쪽이 같은 것을 고쳐 쓰므로 베껴 둔다 */ off = performance.now(); const fresh = v.gid !== gid; if (fresh) { gid = v.gid; ended = again = warned = false; count = 0; newsNo = v.newsNo ?? 0; } draw(); if (!fresh && was) v.teams.forEach((m, t) => celebrate(m, t, was[t])); if ((v.newsNo || 0) > newsNo) { newsNo = v.newsNo; const s = v.news, home = /두 배/.test(s); setTimeout(() => { tell(s); SND[home ? 'home' : 'stamp'](); }, home ? homeAt : 0); } }
+// 새 도장은 지도에 찍고, 한양에 가져온 도장은 점수판에서 하나씩 두 배로 바뀐다
+let homeAt = 0, fx = []; // fx: 점수판이 다시 그려져도 이어서 보여 줄 움직임
+function replay() { const t = performance.now(); document.querySelectorAll('.team').forEach(e => e.getAnimations({ subtree: true }).forEach(a => a.cancel())); fx = fx.filter(f => t - f.t0 < f.delay + f.duration); for (const f of fx) document.querySelector(f.sel)?.animate(f.kf, { delay: f.delay - (t - f.t0), duration: f.duration, fill: 'backwards' }); }
+function celebrate(m, t, was) {
+  const now = Object.keys(m.got).filter(i => !was.got[i]), up = Object.keys(m.got).filter(i => m.got[i] === 2 && was.got[i] === 1); now.forEach(i => mapStamp($('#mp'), i)); if (!up.length || still.matches) return;
+  homeAt = m.pos !== was.pos ? hops(was.pos, m).length * HOP : 0; const gap = Math.min(200, 1200 / up.length), add = (sel, kf, delay, duration) => fx.push({ t0: performance.now(), sel: `.team[data-t="${t}"] ${sel}`, kf, delay, duration });
+  up.forEach((i, k) => add(`[data-st="${i}"]`, [{ background: '#fff', color: '#b8322a', transform: 'none' }, { background: '#fff', color: '#b8322a', transform: 'rotateX(90deg)', offset: .4 }, { background: '#b8322a', color: '#fff', transform: 'rotateX(90deg)', offset: .41 }, { transform: 'scale(1.5)', offset: .75 }, { transform: 'none' }], homeAt + k * gap, 420));
+  add('.pt', [{ transform: 'none' }, { transform: 'scale(1.5)', color: '#b8322a', offset: .35 }, { transform: 'none' }], homeAt + up.length * gap, 600); replay();
+}
 function tell(s, ms = 3500) { const e = $('#news'); if (!e) return; e.textContent = s; e.hidden = false; clearTimeout(newsT); newsT = setTimeout(() => e.hidden = true, ms); }
-const put = (q, h) => { const e = $(q); if (e.h !== h) { e.h = h; e.innerHTML = h; } };
+const put = (q, h) => { const e = $(q); if (e.h !== h) { e.h = h; e.innerHTML = h; if (q === '#rows') replay(); } };
 const dur = () => v[v.stage], sticks = n => `<div class="sticks">${Array.from({ length: v.max }, (_, i) => yunmok().replace('<svg', `<svg class="${i < n ? '' : 'no'}"`)).join('')}</div>`;
-const rows = (f, solve) => `<div style="flex:1;display:flex;flex-direction:column;min-height:0" class="${v.teams.length > 6 ? 'many' : ''}">${v.teams.map((t, i) => ({ t, i })).sort((a, b) => solve ? 0 : b.t.score - a.t.score || a.i - b.i).map(({ t, i }) => `<div class="team ${t.on || v.phase === 'over' ? '' : 'off'}">${mark(i, 44)}<div class="nm">${esc(t.name)}<small>${f(t, i)}</small></div>${solve ? sticks(t.chance) : `<div class="book">${book(t.got)}</div>`}<div class="pt">${solve ? t.chance + '<small>번</small>' : t.score + '<small>점</small>'}</div></div>`).join('')}</div>`;
+const rows = (f, solve) => `<div style="flex:1;display:flex;flex-direction:column;min-height:0" class="${v.teams.length > 6 ? 'many' : ''}">${v.teams.map((t, i) => ({ t, i })).sort((a, b) => solve ? 0 : b.t.score - a.t.score || a.i - b.i).map(({ t, i }) => `<div data-t="${i}" class="team ${t.on || v.phase === 'over' ? '' : 'off'}">${mark(i, 44)}<div class="nm">${esc(t.name)}<small>${f(t, i)}</small></div>${solve ? sticks(t.chance) : `<div class="book">${book(t.got)}</div>`}<div class="pt">${solve ? t.chance + '<small>번</small>' : t.score + '<small>점</small>'}</div></div>`).join('')}</div>`;
 const FOOT = `<div class="foot"><span class="st">도장</span> 찍은 도장은 동그라미 안의 수만큼 점수예요.<br><span class="st in">도장</span> 한양으로 가지고 돌아오면 점수가 두 배예요.</div>`;
 function draw() {
   const p = v.phase, S = $('#stage');

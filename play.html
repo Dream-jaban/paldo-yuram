@@ -12,6 +12,11 @@
 .keys{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.keys button{border:1.5px solid var(--sub);background:#fff;border-radius:4px;font-size:30px;height:64px;touch-action:manipulation}
 .opts{display:grid;gap:10px}.opts.three{grid-template-columns:repeat(3,1fr)}.opts.three .bg{font-size:48px;text-align:center}.opts.two{grid-template-columns:1fr 1fr}.opts .bg{font-size:28px;padding:14px 16px;text-align:left}
 #txt{font-size:38px;height:92px;text-align:center;width:100%}
+/* 도장 찍기와 한양 돌아오기 */
+.show{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:#1a2f43d9;color:var(--paper);text-align:center;animation:sin .15s}@keyframes sin{from{opacity:0}}.show h2{font:400 60px/1.2 Song}.show .pt{font:400 110px/1 Song;color:#f0cd7c}
+.sl{position:relative;width:128px;height:128px;border:7px solid var(--red);border-radius:12px;background:#fffaf0;color:var(--red);font:400 50px/114px Song;text-align:center;white-space:nowrap}.sl.in{background:var(--red);color:#fff}.sl.xl{width:330px;height:330px;border-width:16px;border-radius:26px;font-size:134px;line-height:298px;box-shadow:inset 0 0 0 8px #fffaf0,inset 0 0 0 12px var(--red)}
+.sls{display:flex;flex-wrap:wrap;gap:22px 26px;justify-content:center;max-width:1240px}.sl em{position:absolute;right:-22px;top:-24px;font:400 34px/46px Song;width:58px;border-radius:24px;background:#f0cd7c;color:var(--ink)}.many .sls{gap:18px}
+.hops{font:400 190px/1 Song;color:var(--red);text-align:center}.hops small{font-size:60px;color:var(--ink)}
 .yun{display:block;width:600px;height:380px;margin:-14px auto}
 .mybook{border-top:1px solid var(--line);padding-top:12px;font-size:20px;color:var(--sub);display:flex;gap:12px;align-items:center;min-height:52px}.mybook>span{white-space:nowrap}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pk{border:2px solid var(--ink);background:#fff;border-radius:5px;font-size:27px;padding:16px 12px;display:flex;gap:12px;align-items:center;cursor:pointer;text-align:left;line-height:1.25}.pk small{display:block;font-size:19px;color:var(--sub)}
@@ -27,15 +32,31 @@
 <script src="js/board.js"></script><script src="js/common.js"></script><script src="js/sound.js"></script><script src="js/yunmok.js"></script><script src="js/guest.js"></script>
 <script>
 Sound.load(...Object.keys(SND).map(k => 'y_' + k));
-let v = null, off = 0, res = null, val, slot = 'n', askKey = '', busy = false, ended = false, rollEnd = 0, clocked = '';
+let v = null, off = 0, res = null, val, slot = 'n', askKey = '', busy = false, ended = false, rollEnd = 0, going = 0, before = null, clocked = '';
 // 소식 사이에도 시계가 부드럽게 가도록 받은 때부터 흐른 시간을 더한다
 const run = () => v?.phase === 'run', el = () => v.el + (run() ? performance.now() - off : 0), me = () => v.teams[v.me.team], left = () => v[v.stage] - Math.max(0, el()), rest = () => v.stage === 'solve' && v.me?.until > el();
 const blocked = () => !run() || el() < 0 || rest() || askKey === 'rest'; // 새 문제가 그려지기 전에 누른 것은 받지 않는다
 function take(j) {
-  if (j.error) { say(j.error); return; } if (v?.gid !== j.gid) { res = null; rollEnd = 0; askKey = ''; ended = false; } v = j; off = performance.now(); if (j.msg) say(j.msg); if (v.phase !== 'run' && v.phase !== 'pause') res = null;
-  const r = j.verdict; if (r) { if (r.dice) { rollEnd = performance.now() + Yunmok.MS + 150; SND.roll(); setTimeout(() => v && draw(), Yunmok.MS + 170); } else if (!r.ok) { res = r; SND.no(); } else if (r.seal !== undefined) { SND.stamp(); say(`${N[r.seal].name} 도장을 찍었어요! 한양까지 가져가면 두 배예요.`); } else { res = null; if (r.chance) { SND.chance(); say(`우리 모둠 기회가 ${r.chance}번이 됐어요!`); } else SND.move(); } }
-  if (j.moved) { if (j.moved.home) { SND.home(); say(`한양에 돌아왔어요! 도장 ${j.moved.home}개가 두 배가 되어 ${j.moved.points}점을 더 얻었어요.`); } else SND.move(); }
+  if (j.error) { say(j.error); return; } const was = v?.me && v.gid === j.gid ? v.teams[v.me.team] : null; if (v?.gid !== j.gid) { res = null; rollEnd = going = 0; askKey = ''; ended = false; } v = j; off = performance.now(); if (j.msg) say(j.msg); if (v.phase !== 'run' && v.phase !== 'pause') res = null;
+  const r = j.verdict; if (r) { if (r.dice) { going = 0; rollEnd = performance.now() + Yunmok.MS + 150; SND.roll(); setTimeout(() => v && draw(), Yunmok.MS + 170); } else if (!r.ok) { res = r; SND.no(); } else if (r.seal !== undefined) stampShow(r.seal); else { res = null; if (r.chance) { SND.chance(); say(`우리 모둠 기회가 ${r.chance}번이 됐어요!`); } else SND.move(); } }
+  if (j.moved && was) { // 말이 다 갈 때까지 다음 화면을 보여 주지 않는다
+    const n = still.matches ? 0 : hops(was.pos, me()).length, got = was.got; going = n; before = was; rollEnd = performance.now() + n * HOP + 330;
+    for (let i = 1; i <= n; i++) setTimeout(() => { SND.step(); const e = $('#hop'); if (e) e.textContent = i; }, i * HOP - 30); setTimeout(() => { if (!v) return; draw(); if (j.moved.home) homeShow(got, j.moved.points); }, n * HOP + 350);
+  }
   draw(); return j;
+}
+// 도장을 화면에 크게 찍고 도장첩으로 보낸다
+function show(cls, html, ms) { $('#stage .show')?.remove(); const e = document.createElement('div'); e.className = 'show ' + cls; e.innerHTML = html; e.onclick = () => e.remove(); $('#stage').append(e); setTimeout(() => e.remove(), ms); return e; }
+function stampShow(i) {
+  const e = show('', `<div class="sl xl">${N[i].seal}</div><h2>${N[i].name} 도장을 찍었어요!</h2><div style="font-size:30px">한양까지 가져가면 두 배예요.</div>`, 1900), s = e.firstChild; setTimeout(() => SND.stamp(), still.matches ? 0 : 150); if (still.matches) return;
+  s.animate([{ transform: 'scale(2.7) rotate(-16deg)', opacity: 0, easing: 'ease-in' }, { transform: 'scale(.93) rotate(-7deg)', opacity: 1, offset: .1 }, { transform: 'scale(1) rotate(-7deg)', offset: .15 }, { transform: 'scale(1) rotate(-7deg)', opacity: 1, offset: .82, easing: 'ease-in' }, { transform: 'translate(300px,420px) scale(.12) rotate(0deg)', opacity: .3 }], { duration: 1900 });
+  e.animate([{ transform: 'none' }, { transform: 'translate(0,9px)' }, { transform: 'translate(-5px,-5px)' }, { transform: 'translate(3px,2px)' }, { transform: 'none' }], { delay: 190, duration: 200 });
+}
+// 가져온 도장이 하나씩 두 배로 바뀐다
+function homeShow(got, points) {
+  const l = Object.keys(got).filter(i => got[i] === 1), gap = Math.min(260, 1500 / l.length), end = 450 + l.length * gap, e = show('', `<h2>한양에 돌아왔어요!</h2><div class="sls">${l.map(i => `<div class="sl">${N[i].seal}<em hidden>×2</em></div>`).join('')}</div><div class="pt" style="visibility:hidden">+${points}점</div>`, end + 1700); SND.home();
+  [...e.querySelectorAll('.sl')].forEach((s, i) => setTimeout(() => { s.classList.add('in'); s.lastChild.hidden = false; SND.step(); if (!still.matches) s.animate([{ transform: 'rotateY(90deg)' }, { transform: 'scale(1.18)', offset: .6 }, { transform: 'none' }], 300); }, 450 + i * gap));
+  setTimeout(() => { const p = e.lastChild; p.style.visibility = ''; if (!still.matches) p.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1.2)', offset: .6 }, { transform: 'none' }], 320); }, end + 60);
 }
 async function send(act, x) { if (busy) return; busy = true; const j = await Guest.send(act, x); busy = false; return take(j); }
 const put = (q, h) => { const e = $(q); if (e.h !== h) { e.h = h; e.innerHTML = h; return true; } };
@@ -54,7 +75,7 @@ function draw() {
   else if (p === 'gather') put('#side', top(`<span class="r">내가 맞힌 문제 ${v.me.right}개</span>`) + `<div class="body"><h2>우리 모둠 기회 ${m.chance}번!</h2>${sticks(m.chance, m.chance)}${v.me.lead === 1 ? '<h2 style="color:var(--red);font-size:36px">이 기기로 유람해요</h2><p>모둠이 여기로 모여요.<br>어디까지 갈까요? 언제 돌아올까요?<br>선생님이 시작하면 떠나요.</p>' : v.me.lead ? `<p style="font-size:29px;color:var(--ink)">친구 기기로 유람해요. 친구 자리로 모여요.</p>${bg('data-act="lead"', '이 기기로 바꾸기')}` : `<p style="font-size:29px">모둠이 함께 볼 기기 한 대를 정해요.</p>${bg('data-act="lead"', '이 기기로 유람하기', '한 대에서만 눌러요', 1)}`}</div>`);
   else if (p === 'over') { if (!ended) { ended = true; SND.end(); } const rank = 1 + v.teams.filter(x => x.score > m.score).length, x = v.me; put('#side', top(`<span class="r">${m.score}점</span>`) + `<h2 style="font-size:36px;padding:14px 0;border-bottom:2px solid var(--ink)">${rank}등, 도장 ${Object.keys(m.got).length}개로 ${m.score}점!</h2><div class="book" style="padding:12px 0">${book(m.got)}</div>${x.misses.length ? `<p style="font-size:25px;margin:6px 0 10px">나는 ${x.right}문제를 맞혔어요. 틀린 문제를 다시 봐요.</p><ul class="misses">${x.misses.map(x => `<li><div>${rich(x.q, x.frac)}<small>답: ${rich(x.a, x.frac)}${x.note ? ' · ' + rich(x.note, x.frac) : ''}</small></div><span class="cnt ${x.fixed ? '' : 'bad'}">${x.seal ? '도장 문제' : x.fixed ? '다시 풀어 맞힘' : '다시 보기'}</span></li>`).join('')}</ul>` : `<p style="font-size:34px;margin:auto">나는 ${x.right}문제를 맞혔고, 틀린 문제가 없어요!</p>`}`); }
   else { if (!$('#body')) { $('#side').innerHTML = '<div class="who" id="who"></div><div class="turn" style="--c:' + COLORS[t] + '"><b id="no"></b><span></span><span id="left" style="margin-left:auto"></span></div><div class="body" id="body"></div><div class="mybook" id="bk"></div>'; }
-    put('#who', `${mark(t, 48)}<b>${esc(m.name)}</b><button class="btn" data-act="full">크게 보기</button><span class="left">남은 기회 <b>${m.chance}</b></span>`); put('#no', `${m.score}점`); put('#bk', `<span>도장첩</span><div class="book">${book(m.got) || '아직 비어 있어요'}</div>`); tour(); }
+    put('#who', `${mark(t, 48)}<b>${esc(m.name)}</b><button class="btn" data-act="full">크게 보기</button><span class="left">남은 기회 <b>${m.chance}</b></span>`); const z = going && before && performance.now() < rollEnd ? before : m; /* 말이 다 갈 때까지 점수는 그대로 */ put('#no', `${z.score}점`); put('#bk', `<span>도장첩</span><div class="book">${book(z.got) || '아직 비어 있어요'}</div>`); tour(); }
   tick();
 }
 // 첫째 마당: 저마다 푼다
@@ -69,9 +90,9 @@ function solve() {
 function tour() {
   const x = v.me, a = x.ask, m = me(), n = N[m.pos], far = Board.D[0][m.pos], c = x.carry, late = left() < 120000 || m.chance * 3 < far + 3; let b;
   const sub = `<p>${c ? `도장 ${c}개를 들고 있어요. ` : ''}${m.pos ? `한양까지 ${far}칸이에요.` : ''}</p>`;
-  if (m.done) b = `<h2>기회를 다 썼어요!</h2><p style="font-size:29px">도장 ${Object.keys(m.got).length}개로 ${m.score}점이에요.</p><p>다른 모둠이 끝날 때까지 기다려요.</p>`;
-  else if (x.lead !== 1) b = x.lead ? `<h2>친구 기기로 유람해요</h2><p>친구 자리로 모여서 함께 정해요.</p><button class="btn" data-act="lead" style="font-size:22px;margin:0 auto">이 기기로 바꾸기</button>` : `<h2>함께 볼 기기를 정해요</h2>${bg('data-act="lead"', '이 기기로 유람하기', '한 대에서만 눌러요', 1)}`;
-  else if (performance.now() < rollEnd) b = `<h2>윤목을 굴려요</h2>${Yunmok.html(x.k)}<p style="visibility:hidden">빨간<br>동그라미</p>`; // 멈춘 뒤에도 자리가 그대로이게 아래 글의 높이를 비워 둔다
+  if (m.done && performance.now() >= rollEnd) b = `<h2>기회를 다 썼어요!</h2><p style="font-size:29px">도장 ${Object.keys(m.got).length}개로 ${m.score}점이에요.</p><p>다른 모둠이 끝날 때까지 기다려요.</p>`;
+  else if (x.lead !== 1 && performance.now() >= rollEnd) b = x.lead ? `<h2>친구 기기로 유람해요</h2><p>친구 자리로 모여서 함께 정해요.</p><button class="btn" data-act="lead" style="font-size:22px;margin:0 auto">이 기기로 바꾸기</button>` : `<h2>함께 볼 기기를 정해요</h2>${bg('data-act="lead"', '이 기기로 유람하기', '한 대에서만 눌러요', 1)}`;
+  else if (performance.now() < rollEnd) b = going ? `<h2>길을 따라 가요</h2><div class="hops"><span id="hop">0</span><small>칸</small></div>` : `<h2>윤목을 굴려요</h2>${Yunmok.html(x.k)}<p style="visibility:hidden">빨간<br>동그라미</p>`; // 멈춘 뒤에도 자리가 그대로이게 아래 글의 높이를 비워 둔다
   else if (a) return ask(a, `${n.name} 도장 문제 · 어려워요, 함께 상의해요`);
   else if (x.step === 'miss') b = `<h2>아쉬워요!</h2><p>한 번 더 도전할까요? 다른 문제가 나와요.</p>${bg('data-act="seal"', '기회 1번을 쓰고 다시 도전하기', `${n.name} · 남은 기회 ${m.chance}번`, 1)}${bg('data-act="pass"', '그냥 지나가기')}`;
   else if (x.step === 'seal') b = `<h2>${n.name}에 왔어요!</h2>${bg('data-act="seal"', '도장 문제 풀기', `맞히면 ${n.pt}점, 한양까지 가져가면 ${n.pt * 2}점`, 1)}${bg('data-act="pass"', '그냥 지나가기')}${sub}`;

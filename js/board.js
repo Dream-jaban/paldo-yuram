@@ -11,5 +11,7 @@
   nodes.forEach((n, i) => { if (n.key && i) n.pt = D[0][i] <= 5 ? 1 : D[0][i] <= 8 ? 2 : 3; }); const PLACES = nodes.map((_, i) => i).filter(i => nodes[i].pt);
   // 윤목 수만큼 가서 닿는 곳. 가는 길에 있는 명승지와 한양에는 멈출 수 있다. 한 번 움직일 때 왔던 길로 돌아서지 않는다
   function reach(from, k) { const out = new Set(), go = (i, left, seen) => { if (i !== from && (left === 0 || nodes[i].key)) out.add(i); if (left) for (const j of nodes[i].near) if (!seen.includes(j)) go(j, left - 1, [...seen, j]); }; go(from, k, [from]); return [...out]; }
-  root.Board = { nodes, roads, PLACES, D, reach, X, Y };
+  // 말이 지나갈 칸들. 나온 수를 다 써서 가는 길이 있으면 그 길로, 없으면(가는 길에 멈출 때) 가장 짧은 길로 간다
+  function route(from, to, k) { let best = null; const go = (i, seen) => { const n = seen.length - 1; if (i === to && n) { if (!best || n === k && best.length !== k || best.length !== k && n < best.length) best = seen.slice(1); return; } if (n < k) for (const j of nodes[i].near) if (!seen.includes(j)) go(j, [...seen, j]); }; go(from, [from]); return best || [to]; }
+  root.Board = { nodes, roads, PLACES, D, reach, route, X, Y };
 })(typeof window === 'undefined' ? module.exports : window);

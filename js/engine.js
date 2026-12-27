@@ -80,7 +80,7 @@
     roll(id) { const e = this.turn(id, 'roll'), m = this.teams[this.players[id].team]; if (e) return { msg: e }; if (!m.left) return { msg: '기회를 다 썼어요' }; m.left--; m.rolls++; m.k = this.r(1, 5); m.step = 'move'; return { dice: m.k }; }
     go(id, to) {
       const e = this.turn(id, 'move'), t = this.players[id].team, m = this.teams[t]; if (e) return { msg: e }; if (!reach(m.pos, m.k).includes(to)) return { msg: '갈 수 없는 곳이에요' };
-      m.pos = to; m.step = this.canSeal(m) ? 'seal' : 'roll'; const n = to ? 0 : this.carry(t), was = this.score(t); if (n) { for (const i in m.got) m.got[i] = 2; this.tell(`${m.name}: 한양에 돌아와 도장 ${n}개가 두 배!`); } return { home: n, points: this.score(t) - was };
+      m.path = Board.route(m.pos, to, m.k); m.pos = to; m.step = this.canSeal(m) ? 'seal' : 'roll'; const n = to ? 0 : this.carry(t), was = this.score(t); if (n) { for (const i in m.got) m.got[i] = 2; this.tell(`${m.name}: 한양에 돌아와 도장 ${n}개가 두 배!`); } return { home: n, points: this.score(t) - was };
     }
     // 도장 문제를 연다. 한 번 틀린 뒤에는 기회 1번을 써야 한다
     seal(id) { const e = this.turn(id, 'seal', 'miss'), m = this.teams[this.players[id].team]; if (e) return e; if (m.step === 'miss') m.left--; m.hold = this.draw(m, true); m.step = 'ask'; return ''; }
@@ -93,7 +93,7 @@
     map() { return { mode: 'yuram', solve: this.opt.solve * 60000, tour: this.opt.tour * 60000, per: this.opt.per, base: BASE, max: MAX, mine: this.opt.source === 'gen' ? MINE : 0 }; }
     // 첫째 마당에는 기회가 늘 때만 바뀐다. 한 문제마다 모든 기기에 보내면 사용량이 늘어난다
     view(on = () => 0) {
-      const s = this.stage === 'solve' && this.phase !== 'over', v = { phase: this.paused ? 'pause' : this.phase, stage: this.stage, news: this.news, newsNo: this.newsNo, teams: this.teams.map((m, i) => ({ name: m.name, size: m.size, on: on(i), chance: s ? this.chance(i) : m.left, score: this.score(i), pos: m.pos, got: m.got, done: this.stage === 'tour' && this.done(m) })) };
+      const s = this.stage === 'solve' && this.phase !== 'over', v = { phase: this.paused ? 'pause' : this.phase, stage: this.stage, news: this.news, newsNo: this.newsNo, teams: this.teams.map((m, i) => ({ name: m.name, size: m.size, on: on(i), chance: s ? this.chance(i) : m.left, score: this.score(i), pos: m.pos, path: m.path, got: m.got, done: this.stage === 'tour' && this.done(m) })) };
       if (this.phase === 'over') { this.teams.forEach((m, i) => v.teams[i].right = m.solved); v.review = Object.values(this.stat).filter(s => s.wrong).sort((a, b) => b.wrong / b.try - a.wrong / a.try).slice(0, 8).map(s => { const it = this.pool[s.it]; return { try: s.try, wrong: s.wrong, ...(it.kind ? { kind: it.kind } : { q: it.q, a: it.a, frac: it.frac }) }; }); } // 누가 틀렸는지는 넣지 않는다
       return v;
     }
