@@ -57,6 +57,11 @@ function tone(list) { if (!Sound.vol) return; try { ac ||= new (window.AudioCont
 const BEEP = { move: () => tone([[392, 0], [494, .08], [587, .16, .25]]), roll: () => tone([...Yunmok.lands().map((t, i) => [i % 2 ? 250 : 290, t, .04, .1]), [523, Yunmok.MS / 1000, .25]]), stamp: () => tone([[165, 0, .12, .3], [659, .1, .3]]), home: () => tone([[523, 0], [659, .09], [784, .18], [1047, .27, .4]]), no: () => tone([[262, 0, .2], [208, .16, .35]]), tick: () => tone([[880, 0, .06, .08]]), start: () => tone([[523, 0], [784, .15, .5]]), end: () => tone([[523, 0], [523, .15], [659, .3], [784, .45], [1047, .6, .8]]) };
 // 소리 파일을 틀고, 아직 못 받았으면 짧은 소리로 대신한다
 const SND = Object.fromEntries(['roll', 'step', 'move', 'stamp', 'chance', 'home', 'tick', 'start', 'no', 'end'].map(k => [k, () => { if (!Sound.play('y_' + k)) (BEEP[k] || BEEP.tick)(); }]));
+// 학생에게 나눌 주소를 복사한다. 누르면 방 번호를 쓰지 않고 바로 들어온다
+async function copyLink(url) {
+  let ok = true; try { await navigator.clipboard.writeText(url); } catch (e) { const t = document.createElement('textarea'); t.value = url; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); ok = document.execCommand('copy'); t.remove(); }
+  say(ok ? '학생에게 보낼 링크를 복사했어요.' : '복사하지 못했어요. 방 번호를 알려 주세요.');
+}
 let sayT; function say(m) { const e = $('#say'); e.textContent = m; e.hidden = false; clearTimeout(sayT); sayT = setTimeout(() => e.hidden = true, 3000); }
 
 // QR 코드 그림 (lib/qrcode.js)
