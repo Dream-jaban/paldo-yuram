@@ -34,7 +34,7 @@ const Yunmok = (() => {
   function hull(l) { l = l.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), half = l => { const h = []; for (const p of l) { while (h.length > 1 && cr(h.at(-2), h.at(-1), p) <= 0) h.pop(); h.push(p); } h.pop(); return h; }; return [...half(l), ...half(l.slice().reverse())]; }
   const html = n => `<canvas class="yun" width="${W * 2}" height="${H * 2}" role="img" aria-label="윤목 ${n}" data-n="${n}"></canvas>`;
   // t0: 굴리기 시작한 때(performance.now). 움직임 줄이기를 켠 기기에서는 멈춘 모습만 보인다
-  function play(cv, t0) { const n = +cv.dataset.n, still = matchMedia('(prefers-reduced-motion: reduce)').matches; if (cv.busy) return; cv.busy = true; (function f() { const p = still ? 1 : Math.min(1, Math.max(0, (performance.now() - t0) / MS)); paint(cv, n, p); if (p < 1 && cv.isConnected) requestAnimationFrame(f); })(); }
+  function play(cv, t0) { const n = +cv.dataset.n; if (cv.busy) return; cv.busy = true; (function f() { const p = still.matches ? 1 : Math.min(1, Math.max(0, (performance.now() - t0) / MS)); paint(cv, n, p); if (p < 1 && cv.isConnected) requestAnimationFrame(f); })(); }
   // 면이 바닥에 닿는 때(초). 소리를 여기에 맞춘다
   const lands = () => { const l = []; let k = 1; for (let i = 1; i <= 400 && k <= STEPS; i++) if (turn(i / 400 * LAND - 1e-9) >= k * 72 - .5) { l.push(i / 400 * LAND * MS / 1000); k++; } return l; };
   return { MS, html, paint, play, lands };

@@ -21,7 +21,11 @@ const SEA = `<g fill="none" stroke="#3a5b78" stroke-width="30" stroke-linejoin="
   + N.flatMap((a, i) => a.near.filter(j => j > i).map(j => `<path d="M${a.x} ${a.y}L${N[j].x} ${N[j].y}" stroke="#7d6a50" stroke-width="3"/>`)).join('') + N.map(n => n.name ? '' : `<circle cx="${n.x}" cy="${n.y}" r="7.500" fill="#fffaf0" stroke="#5d4d39" stroke-width="2"/>`).join('');
 const place = (n, i, got) => { if (!n.name) return ''; if (!i) return `<g transform="translate(${n.x} ${n.y})"><rect x="-27" y="-20" width="54" height="40" rx="3" fill="#b8322a" stroke="#fff3d6" stroke-width="3"/><text y="9" font-size="25" fill="#fff">한양</text></g>`; const [dx, dy, z = 1] = LABEL[n.key], w = [...n.name].reduce((s, c) => s + (c === ' ' ? 6 : c === '·' ? 9 : 19), 0) + 14, mine = got[i]; return `<g transform="translate(${n.x} ${n.y})"><circle r="19" fill="${mine ? '#b8322a' : ['', '#fffaf0', '#f0cd7c', '#e2a93b'][n.pt]}" stroke="#2b2622" stroke-width="2.200"/><text y="7" font-size="21" fill="${mine ? '#fff' : '#2b2622'}">${n.pt}</text><g transform="translate(${dx} ${dy}) scale(${z})"><rect x="${-w / 2}" y="-14" width="${w}" height="28" rx="4" fill="#fffaf0" stroke="#7d6a50" stroke-width="1.200"/><text y="7" font-size="20" fill="#2b2622">${n.name}</text></g></g>`; };
 const HOP = 230; // 한 칸 가는 때(밀리초)
-const still = matchMedia('(prefers-reduced-motion: reduce)');
+// 움직임 줄이기. 기기 설정은 보지 않고 선생님 화면에서 정한 것만 따른다(game-still, 두 게임이 함께 씀). 학생 기기에는 TV가 방에 적어 보낸다
+const still = {
+  matches: false, saved() { try { return localStorage.getItem('game-still') === '1'; } catch (e) { return false; } },
+  save(x) { try { localStorage.setItem('game-still', x ? '1' : '0'); } catch (e) { } }, use(x) { this.matches = !!x; document.documentElement.classList.toggle('still', this.matches); }
+};
 // 말: 나무 말판에 놓는 둥글납작한 말. 뛸 때는 그림자를 두고 떠오른다
 const piece = (t, s) => `<g class="tok" data-t="${t}"><ellipse class="sh" cy="${11 * s}" rx="${14 * s}" ry="${6 * s}" fill="#0b1a28" opacity=".45"/><g class="jp"><g transform="scale(${s})"><path d="M-14 0V6A14 14 0 0 0 14 6V0z" fill="${COLORS[t]}"/><path d="M-14 0V6A14 14 0 0 0 14 6V0z" fill="#000" opacity=".38"/><circle r="14" fill="${COLORS[t]}" stroke="#fff" stroke-width="2.500"/><g fill="#fff" transform="scale(.38) translate(-20 -20)">${MARK[t]}</g></g></g></g>`;
 // 지도를 그린다. 한 번 만든 말은 자리만 바꾼다. me: 내 모둠, can: 갈 수 있는 곳

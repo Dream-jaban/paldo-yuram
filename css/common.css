@@ -24,7 +24,7 @@ input,select,textarea{border:1.5px solid #b3a283;border-radius:4px;background:#f
 .big{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:64px;line-height:1.3;color:#fff}.big b{font:400 220px/1.1 Song;display:block}
 .none{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;color:var(--paper);font-size:36px;text-align:center}.none h1{font-size:110px;line-height:1.1}.none .btn{font-size:26px}
 .misses{list-style:none;margin:0;padding:0;overflow:auto;flex:1;min-height:0}.misses li{display:flex;gap:16px;align-items:center;padding:11px 2px;border-top:1px solid var(--line);font-size:25px;line-height:1.4}.misses li>div{flex:1}.misses small{font-size:20px;color:var(--sub);display:block}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.still *{animation:none!important;transition:none!important}
 .qm{width:22px;height:22px;padding:0;margin-left:2px;border:1.5px solid var(--ink);border-radius:50%;background:#fff;color:var(--ink);font:600 14px/1 sans-serif;vertical-align:super;cursor:pointer}
 #yunhelp{margin:auto;border:2px solid var(--ink);border-radius:14px;padding:26px 30px;width:min(480px,92vw);background:#fff;color:var(--ink);box-sizing:border-box}#yunhelp::backdrop{background:#2b262299}#yunhelp h2{font-size:28px;margin:0 0 8px}#yunhelp p{font-size:19px;line-height:1.6;margin:0 0 10px;color:var(--ink)}#yunhelp .btn{font-size:20px}
 .yunis p{margin:0!important;font-size:25px!important;line-height:1.5;color:var(--ink)!important;text-align:left!important}
