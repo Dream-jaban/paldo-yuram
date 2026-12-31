@@ -11,7 +11,7 @@
   const cut = (s, n) => [...String(s ?? '').trim()].slice(0, n).join(''), oneOf = (v, def, list) => list.includes(v) ? v : def;
 
   function fixOpt(o) {
-    o ||= {}; const teams = oneOf(o.teams, 6, [2, 3, 4, 5, 6, 7, 8]), gens = Quiz.GENS.map(g => g.id).filter(id => (o.gens || []).includes(id));
+    o ||= {}; const teams = oneOf(o.teams, 6, [2, 3, 4, 5, 6, 7, 8]), gens = Quiz.pickGens(o.gens);
     return { teams, names: Array.from({ length: teams }, (_, i) => cut(o.names?.[i], 8) || `${i + 1}모둠`), sizes: Array.from({ length: teams }, (_, i) => oneOf(o.sizes?.[i], 4, [1, 2, 3, 4, 5, 6, 7, 8])), solve: oneOf(o.solve, 10, [3, 5, 7, 10, 12, 15]), tour: oneOf(o.tour, 10, [5, 8, 10, 12, 15]), per: oneOf(o.per, 5, [1, 2, 3, 4, 5, 6, 8, 10]), source: o.source === 'set' ? 'set' : 'gen', gens: gens.length ? gens : ['reduce', 'compare', 'add'], set: String(o.set || '') };
   }
   function fixSet(s) { return { id: String(s.id || ''), name: cut(s.name, 40) || '이름 없는 묶음', frac: s.frac !== false, items: (s.items || []).map(x => ({ q: cut(x.q, 400), a: cut(x.a, 100), opts: (x.opts || []).map(o => cut(o, 100)).filter(Boolean).slice(0, 5), note: cut(x.note, 300), hard: !!x.hard })).filter(x => x.q && x.a).slice(0, 300) }; }
