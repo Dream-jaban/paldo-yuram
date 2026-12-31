@@ -53,7 +53,9 @@
     // m: 푸는 사람 또는 모둠, seal: 도장 문제인지
     draw(m, seal) {
       m.n++; const k = seal ? -1 : m.retry.findIndex(a => a.due <= m.n); if (k >= 0) return m.retry.splice(k, 1)[0]; const last = m.hold?.it ?? m.last;
-      if (this.opt.source === 'gen') { const g = this.opt.gens.filter(id => !seal || !Quiz.GENS.find(x => x.id === id).pick), l = g.length ? g : this.opt.gens; this.pool.push(Quiz.gen(l[this.r(0, l.length - 1)], (a, b) => this.r(a, b), seal || m.right >= MINE)); return { it: this.pool.length - 1, tries: 0 }; } // 보기에서 고르는 유형은 찍기 쉬워 도장 문제로 내지 않는다
+      if (this.opt.source === 'gen') { const g = this.opt.gens.filter(id => !seal || !Quiz.GENS.find(x => x.id === id).pick), l = g.length ? g : this.opt.gens, past = m.past ||= []; let x; // 이미 낸 문제는 다시 내지 않는다. 남은 것이 거의 없을 때만 다시 나온다
+        for (let i = 0; i < 40; i++) { x = Quiz.gen(l[this.r(0, l.length - 1)], (a, b) => this.r(a, b), seal || m.right >= MINE && i < 25); if (!(seal && x.opts.length) && !past.some(j => this.pool[j].q === x.q && String(this.pool[j].opts) === String(x.opts))) break; }
+        past.push(this.pool.push(x) - 1); return { it: this.pool.length - 1, tries: 0 }; } // 보기에서 고르는 유형은 찍기 쉬워 도장 문제로 내지 않는다
       if (!m.deck.length) { const all = this.items.map((_, i) => i), l = all.filter(i => !!this.items[i].hard === seal); m.deck = shuffle(l.length ? l : all, this.R); if (m.deck.length > 1 && this.pool[last]?.src === m.deck[0]) m.deck.push(m.deck.shift()); }
       const i = m.deck.shift(); let p = this.pool.findIndex(x => x.src === i); if (p < 0) { this.pool.push({ ...this.items[i], src: i }); p = this.pool.length - 1; } m.last = p; return { it: p, tries: 0 };
     }

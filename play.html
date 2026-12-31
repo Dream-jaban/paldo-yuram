@@ -109,7 +109,7 @@ function quiz(a, title) {
 function out() { const o = $('#out'); if (!o) return; const a = v.me.ask, s = (k, n) => `<button class="box ${slot === k ? 'on' : ''}" data-slot="${k}" aria-label="${n}">${val[k]}</button>`; o.innerHTML = a.mode === 'num' ? s('a', '답') + esc(a.unit) : s('w', '자연수') + `<div class="fb">${s('n', '분자')}<hr>${s('d', '분모')}</div>`; }
 function key(k) {
   const a = v?.me?.ask; if (!a || blocked() || !['num', 'frac'].includes(a.mode)) return; const f = a.mode === 'num' ? 'a' : slot;
-  if (k === 'next') slot = { w: 'n', n: 'd', d: 'w' }[slot]; else if (k === 'back') val[f] = val[f].slice(0, -1); else if (k === '.' ? f === 'a' && !val.a.includes('.') && val.a : val[f].length < (f === 'a' ? 8 : 4)) val[f] += k; out();
+  if (k === 'next') slot = { w: 'n', n: 'd', d: 'w' }[slot]; else if (k === 'back') val[f] = val[f].slice(0, -1); else if (k === '.' ? f === 'a' && !val.a.includes('.') && val.a : val[f].length < (f === 'a' ? 9 : 4)) val[f] += k; out();
 }
 function answer() {
   const a = v?.me?.ask; if (!a || blocked()) return; let s;
