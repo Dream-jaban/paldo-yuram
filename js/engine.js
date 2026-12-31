@@ -54,7 +54,7 @@
     draw(m, seal) {
       m.n++; const k = seal ? -1 : m.retry.findIndex(a => a.due <= m.n); if (k >= 0) return m.retry.splice(k, 1)[0]; const last = m.hold?.it ?? m.last;
       if (this.opt.source === 'gen') { const g = this.opt.gens.filter(id => !seal || !Quiz.GENS.find(x => x.id === id).pick), l = g.length ? g : this.opt.gens, past = m.past ||= []; let x; // 이미 낸 문제는 다시 내지 않는다. 남은 것이 거의 없을 때만 다시 나온다
-        for (let i = 0; i < 40; i++) { x = Quiz.gen(l[this.r(0, l.length - 1)], (a, b) => this.r(a, b), seal || m.right >= MINE && i < 25); if (!(seal && x.opts.length) && !past.some(j => this.pool[j].q === x.q && String(this.pool[j].opts) === String(x.opts))) break; }
+        for (let i = 0; i < 40; i++) { x = Quiz.gen(l[this.r(0, l.length - 1)], (a, b) => this.r(a, b), seal || m.right >= MINE && i < 25, seal); if (!(seal && x.opts.length) && !past.some(j => Quiz.text(this.pool[j]) === Quiz.text(x) && String(this.pool[j].opts) === String(x.opts))) break; }
         past.push(this.pool.push(x) - 1); return { it: this.pool.length - 1, tries: 0 }; } // 보기에서 고르는 유형은 찍기 쉬워 도장 문제로 내지 않는다
       if (!m.deck.length) { const all = this.items.map((_, i) => i), l = all.filter(i => !!this.items[i].hard === seal); m.deck = shuffle(l.length ? l : all, this.R); if (m.deck.length > 1 && this.pool[last]?.src === m.deck[0]) m.deck.push(m.deck.shift()); }
       const i = m.deck.shift(); let p = this.pool.findIndex(x => x.src === i); if (p < 0) { this.pool.push({ ...this.items[i], src: i }); p = this.pool.length - 1; } m.last = p; return { it: p, tries: 0 };
@@ -72,7 +72,7 @@
       const e = this.live('solve'), p = this.players[id]; if (e) return { msg: e }; this.ready(id); if (n !== p.n) return { msg: '다음 문제가 나왔어요' }; if (this.el() < p.until - 400) return { msg: '조금만 기다려요' };
       const z = this.mark(p, text); if (!z) return { msg: '거의 맞았어요! 글자를 다시 살펴보세요.' }; const v = { ok: z.ok };
       if (z.ok) { const c = this.chance(p.team); p.right++; this.teams[p.team].solved++; if (this.chance(p.team) > c) v.chance = c + 1; }
-      else { p.until = this.el() + REST; if (!z.a.tries) { p.retry.push({ it: z.a.it, tries: 1, due: p.n + RETRY + 1 }); v.again = true; } else { p.until += 3000; Object.assign(v, { answer: z.it.a, note: z.it.note, q: z.it.q, frac: z.it.frac }); } }
+      else { p.until = this.el() + REST; if (!z.a.tries) { p.retry.push({ it: z.a.it, tries: 1, due: p.n + RETRY + 1 }); v.again = true; } else { p.until += 3000; Object.assign(v, { answer: z.it.a, note: z.it.note, q: Quiz.text(z.it), frac: z.it.frac }); } }
       p.hold = this.draw(p, false); return v;
     }
     // ----- 둘째 마당 -----
@@ -99,13 +99,13 @@
       if (this.phase === 'over') { this.teams.forEach((m, i) => v.teams[i].right = m.solved); v.review = Object.values(this.stat).filter(s => s.wrong).sort((a, b) => b.wrong / b.try - a.wrong / a.try).slice(0, 8).map(s => { const it = this.pool[s.it]; return { try: s.try, wrong: s.wrong, ...(it.kind ? { kind: it.kind } : { q: it.q, a: it.a, frac: it.frac }) }; }); } // 누가 틀렸는지는 넣지 않는다
       return v;
     }
-    show(m) { const it = this.pool[m.hold.it], [mode, unit] = Quiz.mode(it); return { n: m.n, q: it.q, opts: it.opts, mode, unit, frac: !!it.frac, retry: m.hold.tries > 0 }; }
+    show(m) { const it = this.pool[m.hold.it], [mode, unit] = Quiz.mode(it); return { n: m.n, q: it.q, opts: it.opts, tap: it.tap, L: it.L, B: it.B, mode, unit, frac: !!it.frac, retry: m.hold.tries > 0 }; }
     // 한 기기에만 보내는 것. 내가 맞힌 수는 여기에만 있다
     mine(id) {
       const p = this.players[id], t = p.team, m = this.teams[t], v = { team: t, right: p.right, lead: m.lead ? m.lead === id ? 1 : 2 : 0 };
       if (this.phase === 'run' && this.stage === 'solve') { this.ready(id); if (p.hold) v.ask = this.show(p); v.until = p.until; const k = this.chance(t) - BASE; if (BASE + k < MAX) { v.from = m.solved - this.need(t, k); v.need = this.need(t, k + 1) - this.need(t, k); } }
       if (this.stage === 'tour' && this.phase === 'run') { v.step = m.step; v.carry = this.carry(t); v.who = m.rolls % m.size + 1; if (m.step === 'move') { v.k = m.k; v.can = m.lead === id ? reach(m.pos, m.k) : []; } if (m.step === 'ask' && m.lead === id) v.ask = this.show(m); }
-      if (this.phase === 'over') { const all = [...p.misses, ...m.misses.filter(x => !p.misses.some(y => y.it === x.it)).map(x => ({ ...x, seal: true }))]; v.misses = all.map(x => { const it = this.pool[x.it]; return { q: it.q, a: it.a, note: it.note, frac: !!it.frac, fixed: !!x.fixed, seal: !!x.seal }; }); } return v;
+      if (this.phase === 'over') { const all = [...p.misses, ...m.misses.filter(x => !p.misses.some(y => y.it === x.it)).map(x => ({ ...x, seal: true }))]; v.misses = all.map(x => { const it = this.pool[x.it]; return { q: Quiz.text(it), a: it.a, note: it.note, frac: !!it.frac, fixed: !!x.fixed, seal: !!x.seal }; }); } return v;
     }
   }
   root.Engine = { Game, fixOpt, fixSet, playable, rng, COUNT, BASE, MAX };
