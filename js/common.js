@@ -4,7 +4,9 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const two = n => String(n).padStart(2, '0'), clockText = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${two(s % 60)}`; };
 const NUM = '①②③④⑤';
 // '2 1/3', '□/20'을 세로 분수로
-const rich = (s, frac = true) => { let h = esc(s); if (frac) h = h.replace(/(?<![\d/.])(\d{1,3} )?(\d{1,4}|□)\/(\d{1,4}|□)(?![\d/])/g, (_, w, a, b) => `<span class="fr">${w ? `<i>${w.trim()}</i>` : ''}<span><b>${a}</b><b>${b}</b></span></span>`); return h.replace(/\n/g, '<br>'); };
+const rich = (s, frac = true) => { let h = esc(s); if (frac) h = h.replace(/(?<![\d/.])(\d{1,3} )?(\d{1,4}|□)\/(\d{1,4}|□)(?![\d/])/g, (_, w, a, b) => `<span class="fr">${w ? `<i>${w.trim()}</i>` : ''}<span><b>${a}</b><b>${b}</b></span></span>`); return tableRows(h).replace(/\n/g, '<br>'); };
+// 칸을 |로 나눈 줄이 이어지면 표로 보여 준다. <p>와 <small> 안에도 들어가서 span으로 만든다
+const tableRows = h => h.replace(/(?:^|\n)([^\n]*\|[^\n]*(?:\n[^\n]*\|[^\n]*)+)(?:\n|$)/g, (_, t) => { const R = t.split('\n').filter(l => !/^[\s|:-]+$/.test(l)).map(l => l.trim().replace(/^\||\|$/g, '').split('|').map(x => x.trim())), n = Math.max(...R.map(r => r.length)); return `<span class="tb" style="grid-template-columns:repeat(${n},auto)">${R.map((r, y) => Array.from({ length: n }, (_, x) => `<span class="${y && x ? '' : 'th'}">${r[x] ?? ''}</span>`).join('')).join('')}</span>`; });
 const COLORS = ['#b8322a', '#2561a8', '#c98a12', '#2f7a4c', '#7b4796', '#3a3532', '#b34f7c', '#2f7f8a'], { nodes: N, X, Y } = Board;
 const MARK = ['<circle cx="20" cy="20" r="14"/>', '<path d="M20 5 36 34H4z"/>', '<rect x="7" y="7" width="26" height="26" rx="3"/>', '<path d="M20 35C4 23 4 8 13 7c4 0 6 3 7 5 1-2 3-5 7-5 9 1 9 16-7 28z"/>', '<path d="M20 3 35 20 20 37 5 20z"/>', '<path d="M14 5h12v9h9v12h-9v9H14v-9H5V14h9z"/>', '<path d="M27 5A16 16 0 1 0 35 27 13 13 0 0 1 27 5z"/>', '<path d="M20 3c9 11 12 16 12 21a12 12 0 0 1-24 0c0-5 3-10 12-21z"/>'];
 const mark = (t, s = 26) => `<svg class="mk" viewBox="0 0 40 40" width="${s}" height="${s}" fill="#fff" style="--c:${COLORS[t]}" aria-hidden="true">${MARK[t]}</svg>`;
